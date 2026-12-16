@@ -429,9 +429,15 @@ class Media3Engine(
             .setDefaultRequestProperties(r.headers)
         // Links go over the network; recordings (file://) and picked files (content://) are read locally.
         // Stalker portal channels are stored as stalker:// links: each connect (and reconnect) asks the portal for a fresh one.
-        val dataSource = androidx.media3.datasource.ResolvingDataSource.Factory(androidx.media3.datasource.DefaultDataSource.Factory(context, network)) { spec ->
+                val dataSource = androidx.media3.datasource.ResolvingDataSource.Factory(androidx.media3.datasource.DefaultDataSource.Factory(context, network)) { spec ->
             val proxied = UdpProxy.rewrite(spec.uri.toString(), settings.udpProxy)
             if (proxied != spec.uri.toString()) spec.withUri(android.net.Uri.parse(proxied))
+            else if (spec.uri.scheme == app.tiviate.plugins.Cs3StreamResolver.SCHEME) {
+                val resolved = kotlinx.coroutines.runBlocking { app.tiviate.plugins.Cs3StreamResolver.resolve(spec.uri.toString()) }
+                    ?: throw java.io.IOException("The CloudStream plugin gave no stream link")
+                spec.withUri(android.net.Uri.parse(resolved.streamUrl))
+                    .withAdditionalHeaders(resolved.headers)
+            }
             else if (spec.uri.scheme != app.tiviate.data.stalker.StalkerLinks.SCHEME) spec
             else spec.withUri(android.net.Uri.parse(app.tiviate.data.stalker.StalkerLinks.resolve(spec.uri.toString()) ?: throw java.io.IOException("The portal gave no link for this channel")))
                 .withAdditionalHeaders(app.tiviate.data.stalker.StalkerLinks.headers(spec.uri.toString()))
