@@ -29,7 +29,7 @@ fun PluginsScreen(
     var isLoading by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-        Text("CloudStream (.cs3) Plugins", style = MaterialTheme.typography.headlineMedium, color = Tokens.TextPrimary)
+        Text("CloudStream (.cs3) Plugins", style = MaterialTheme.typography.headlineMedium, color = Tokens.Text)
         Spacer(Modifier.height(12.dp))
 
         Row(
@@ -39,15 +39,15 @@ fun PluginsScreen(
         ) {
             Box(modifier = Modifier.weight(1f)) {
                 TvTextField(
-                    label = "Paste repo.json URL",
-                    value = repoUrl,
-                    onValueChange = { repoUrl = it },
+                    "Paste repo.json URL",
+                    repoUrl,
+                    { repoUrl = it },
                     hint = "https://.../repo.json"
                 )
             }
             ActionButton(
-                label = if (isLoading) "Loading..." else "Load Repo",
-                onClick = {
+                if (isLoading) "Loading..." else "Load Repo",
+                {
                     if (isLoading || repoUrl.isBlank()) return@ActionButton
                     scope.launch {
                         isLoading = true
@@ -80,7 +80,7 @@ fun PluginsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(plugin.name, style = MaterialTheme.typography.titleMedium, color = Tokens.TextPrimary)
+                        Text(plugin.name, style = MaterialTheme.typography.titleMedium, color = Tokens.Text)
                         Text(
                             "v${plugin.version} • ${plugin.tvTypes.joinToString()}",
                             style = MaterialTheme.typography.bodySmall,
@@ -88,8 +88,8 @@ fun PluginsScreen(
                         )
                     }
                     ActionButton(
-                        label = "Install",
-                        onClick = {
+                        "Install",
+                        {
                             scope.launch {
                                 statusText = "Installing ${plugin.name}..."
                                 val ok = PluginInitializer.manager.installAndLoadPlugin(plugin)
