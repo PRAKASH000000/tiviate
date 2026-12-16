@@ -78,12 +78,10 @@ class Cs3PluginManager(private val context: Context) {
     }
 
     /** Load a local .cs3 archive via DexClassLoader */
+    @Suppress("DEPRECATION")
     fun loadCs3File(cs3File: File): Result<String> = runCatching {
         // Android 14+ blocks loading writable DEX/JAR files
         cs3File.setReadOnly()
-
-        val entryClass = readPluginClassName(cs3File)
-            ?: error("plugin.json missing pluginClassName inside ${cs3File.name}")
 
         val classLoader = DexClassLoader(
             cs3File.absolutePath,
@@ -92,13 +90,15 @@ class Cs3PluginManager(private val context: Context) {
             context.classLoader
         )
 
+        val entryClass = readPluginClassName(cs3File)
+            ?: findPluginClassInDex(cs3File, classLoader)
+            ?: error("No Plugin entry class found inside ${cs3File.name}")
+
         val clazz = classLoader.loadClass(entryClass)
         val instance = clazz.getDeclaredConstructor().newInstance() as Plugin
         instance.load(context)
         entryClass
     }
-
-    fun getLoadedApis(): List<MainAPI> = PluginStore.apis.toList()
 
     private fun readPluginClassName(cs3File: File): String? {
         ZipFile(cs3File).use { zip ->
@@ -107,6 +107,37 @@ class Cs3PluginManager(private val context: Context) {
             return JSONObject(text).optString("pluginClassName").takeIf { it.isNotBlank() }
         }
     }
+
+    @Suppress("DEPRECATION")
+    private fun findPluginClassInDex(cs3File: File, classLoader: ClassLoader): String? {
+        val tempDex = File(optDir, "${cs3File.nameWithoutExtension}.dex")
+        try {
+            ZipFile(cs3File).use { zip ->
+                val dexEntry = zip.getEntry("classes.dex") ?: return null
+                zip.getInputStream(dexEntry).use { input ->
+                    tempDex.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+            val dexFile = dalvik.system.DexFile(tempDex)
+            val entries = dexFile.entries()
+            while (entries.hasMoreElements()) {
+                val className = entries.nextElement()
+                // Skip Android/Kotlin stdlib classes
+                if (className.startsWith("kotlin.") || className.startsWith("androidx.")) continue
+                val loaded = runCatching { classLoader.loadClass(className) }.getOrNull() ?: continue
+                if (Plugin::class.java.isAssignableFrom(loaded) && loaded != Plugin::class.java) {
+                    dexFile.close()
+                    return className
+                }
+            }
+            dexFile.close()
+        } finally {
+            tempDex.delete()
+        }
+        return null
+    }
+
+
 
     private fun parsePluginJson(obj: JSONObject): RepoPluginInfo {
         val types = mutableListOf<String>()
