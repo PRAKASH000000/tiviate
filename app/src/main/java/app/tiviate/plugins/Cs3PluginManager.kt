@@ -57,28 +57,34 @@ class Cs3PluginManager(private val context: Context) {
         result
     }
 
-    /** Download a .cs3 file from a repository and load it immediately */
-    suspend fun installAndLoadPlugin(info: RepoPluginInfo): Boolean = withContext(Dispatchers.IO) {
-        val targetFile = File(pluginsDir, "${info.internalName}.cs3")
-        // Remove old read-only file before overwriting
-        if (targetFile.exists()) targetFile.delete()
+  /** Download a .cs3 file from a repository and load it immediately */
+    suspend fun installAndLoadPlugin(info: RepoPluginInfo): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val targetFile = File(pluginsDir, "${info.internalName}.cs3")
+            if (targetFile.exists()) {
+                targetFile.setWritable(true)
+                targetFile.delete()
+            }
 
-        val request = Request.Builder().url(info.url).build()
-        http.newCall(request).execute().use { resp ->
-            if (!resp.isSuccessful) return@withContext false
-            val bytes = resp.body?.bytes() ?: return@withContext false
-            targetFile.writeBytes(bytes)
+            val request = Request.Builder().url(info.url).build()
+            http.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) error("HTTP ${resp.code} downloading ${info.url}")
+                val bytes = resp.body?.bytes() ?: error("Empty .cs3 download")
+                targetFile.writeBytes(bytes)
+            }
+
+            loadCs3File(targetFile).getOrThrow()
         }
-
-        loadCs3File(targetFile)
     }
 
     /** Load a local .cs3 archive via DexClassLoader */
-    fun loadCs3File(cs3File: File): Boolean {
-        // Android 14+ requires dynamically loaded DEX/JAR files to be read-only
+    fun loadCs3File(cs3File: File): Result<String> = runCatching {
+        // Android 14+ blocks loading writable DEX/JAR files
         cs3File.setReadOnly()
 
-        val entryClass = readPluginClassName(cs3File) ?: return false
+        val entryClass = readPluginClassName(cs3File)
+            ?: error("plugin.json missing pluginClassName inside ${cs3File.name}")
+
         val classLoader = DexClassLoader(
             cs3File.absolutePath,
             optDir.absolutePath,
@@ -89,7 +95,7 @@ class Cs3PluginManager(private val context: Context) {
         val clazz = classLoader.loadClass(entryClass)
         val instance = clazz.getDeclaredConstructor().newInstance() as Plugin
         instance.load(context)
-        return true
+        entryClass
     }
 
     fun getLoadedApis(): List<MainAPI> = PluginStore.apis.toList()
