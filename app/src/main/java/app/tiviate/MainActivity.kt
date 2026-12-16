@@ -34,6 +34,7 @@ class TiviateActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        app.tiviate.plugins.PluginInitializer.init(this)
         // TVs stay landscape; phones and tablets turn freely (upright = video and list, sideways = fullscreen).
         if (app.tiviate.ui.forcedFormFactor == app.tiviate.ui.FormFactor.TV || app.tiviate.ui.isTvDevice(this)) {
             requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
