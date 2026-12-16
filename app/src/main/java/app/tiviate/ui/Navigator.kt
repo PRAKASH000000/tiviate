@@ -39,7 +39,8 @@ sealed interface Screen {
     data object Recordings : Screen
     /** Up to four channels at once. */
     data object MultiView : Screen
-}
+    data object Plugins : Screen
+    }
 
 /** A tiny back stack; screens are cheap to recreate and state that must survive lives in view models/DB. */
 class Navigator(initial: Screen) {
@@ -78,5 +79,5 @@ val LocalNavigator = staticCompositionLocalOf<Navigator> { error("Navigator not 
 val LocalScreenActive = androidx.compose.runtime.compositionLocalOf { true }
 
 /** Settings and the screens it opens (Remote buttons, Option cards, the group and channel managers). */
-fun Screen.isPartOfSettings(): Boolean = this == Screen.Settings || this == Screen.RemoteButtonSettings || this == Screen.OptionCards ||
+fun Screen.isPartOfSettings(): Boolean = this == Screen.Settings || this == Screen.Plugins || this == Screen.RemoteButtonSettings || this == Screen.OptionCards ||
     this is Screen.ManageGroups || this is Screen.ManageChannels || this is Screen.ManageLibraryGroups
