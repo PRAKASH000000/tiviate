@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Tiviate"
 include(":core", ":app")
+include(":app", ":core", ":plugin-runtime")
