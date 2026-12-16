@@ -84,6 +84,7 @@ fun WelcomeScreen() {
         if (uri != null) graph.restoreRequest.value = uri // the restore dialog asks before anything is replaced
     }
     val restore: @Composable () -> Unit = {
+        ActionButton("CloudStream (.cs3) Plugins", { nav.push(Screen.Plugins) }, primary = true, icon = Icons.Rounded.Link)
         latest?.let { f ->
             ActionButton(t("Restore") + ": " + f.name.removePrefix("tiviate-backup-").removeSuffix(".json"), { graph.restoreRequest.value = f.uri }, tag = "welcome_restore_latest", icon = Icons.Rounded.Restore)
         }
@@ -91,6 +92,7 @@ fun WelcomeScreen() {
             runCatching { pick.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }.onFailure { note = t("This device can't pick a file.") }
         }, tag = "welcome_restore", icon = Icons.Rounded.Restore)
     }
+
     val caption = note ?: t("New device or a reinstall? Your playlists and settings come back.")
     val sources: @Composable (Dp, Boolean) -> Unit = { height, phone ->
         val gap = if (phone) 12.dp else 16.dp
