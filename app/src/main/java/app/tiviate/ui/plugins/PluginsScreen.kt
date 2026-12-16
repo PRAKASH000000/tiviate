@@ -87,20 +87,22 @@ fun PluginsScreen(
                             color = Tokens.TextSecondary
                         )
                     }
-                    ActionButton(
+                                        ActionButton(
                         "Install",
                         {
                             scope.launch {
                                 statusText = "Installing ${plugin.name}..."
-                                val ok = PluginInitializer.manager.installAndLoadPlugin(plugin)
-                                statusText = if (ok) {
-                                    "Installed ${plugin.name} (Total active: ${PluginInitializer.manager.getLoadedApis().size})"
-                                } else {
-                                    "Failed to load ${plugin.name}"
-                                }
+                                PluginInitializer.manager.installAndLoadPlugin(plugin)
+                                    .onSuccess {
+                                        statusText = "Installed ${plugin.name} (Active: ${PluginInitializer.manager.getLoadedApis().size})"
+                                    }
+                                    .onFailure { err ->
+                                        statusText = "Error: ${err.javaClass.simpleName}: ${err.message}"
+                                    }
                             }
                         }
                     )
+
                 }
             }
         }
