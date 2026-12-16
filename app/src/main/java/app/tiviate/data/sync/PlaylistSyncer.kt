@@ -233,6 +233,36 @@ class PlaylistSyncer(
         // shortcut: no guide from the portal itself (its get_epg_info); channels match an XMLTV link by their xmltv_id. Read the portal's guide if viewers ask.
         return PlaylistSyncResult(writer.count, 0, null)
     }
+    private fun syncCs3Plugins(writer: ChannelWriter): PlaylistSyncResult {
+        val items = kotlinx.coroutines.runBlocking {
+            app.tiviate.plugins.PluginInitializer.fetchAllPluginChannels()
+        }
+        val keys = StableKeyAssigner()
+        for ((groupName, item) in items) {
+            val position = writer.count + 1
+            val cs3Uri = app.tiviate.plugins.Cs3StreamResolver.buildUri(item.apiName, item.url)
+            writer.add(
+                ChannelEntity(
+                    playlistId = writer.playlistId,
+                    stableKey = keys.keyFor(null, null, item.name, groupName),
+                    number = position,
+                    name = item.name,
+                    groupName = groupName,
+                    logoUrl = item.posterUrl,
+                    streamUrl = cs3Uri,
+                    tvgId = null,
+                    tvgName = null,
+                    userAgent = null,
+                    referrer = null,
+                    epgRef = null,
+                    logoFallback = null,
+                    sortIndex = position,
+                    syncStamp = writer.stamp,
+                ),
+            )
+        }
+        return PlaylistSyncResult(writer.count, 0, null)
+    }
 
     /** Buffers rows and writes them in transactions of [BATCH] to keep memory flat on large playlists. */
     private inner class ChannelWriter(val playlistId: Long, val stamp: Long, private val onProgress: (Int) -> Unit) {
