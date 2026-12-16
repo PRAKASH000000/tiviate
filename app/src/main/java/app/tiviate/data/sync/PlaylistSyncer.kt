@@ -60,10 +60,12 @@ class PlaylistSyncer(
             writer.cleanName = { NameEditor.clean(it, prefixes, suffixes, plain) }
             writer.hideSeparators = plain
             if (skipHiddenGroups()) writer.skipGroups = db.organise().hiddenGroupNames(playlist.id).toHashSet()
-            val result = when (playlist.type) {
-                PlaylistType.M3U_URL -> http.getOrThrow(requireNotNull(playlist.url), playlist.userAgent, "Playlist").use {
+            val result = when {
+                playlist.url == "cs3://plugins" -> syncCs3Plugins(writer)
+                playlist.type == PlaylistType.M3U_URL -> http.getOrThrow(requireNotNull(playlist.url), playlist.userAgent, "Playlist").use {
                     syncM3u(it.body.byteStream(), writer, keepOneNumber)
-                }
+            }
+
                 PlaylistType.M3U_FILE -> openLocal(requireNotNull(playlist.url)).use { syncM3u(it, writer, keepOneNumber) }
                 PlaylistType.XTREAM -> syncXtream(playlist, writer)
                 PlaylistType.STALKER -> syncStalker(playlist, writer)
