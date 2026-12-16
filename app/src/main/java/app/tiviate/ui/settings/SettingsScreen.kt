@@ -383,6 +383,7 @@ private fun sectionSummary(s: Section, settings: AppSettings): String? = when (s
 private fun SectionContent(section: Section) {
             when (section) {
                 Section.GENERAL -> GeneralSection()
+                Section.PLUGINS -> PluginsSection()
                 Section.PLAYLISTS -> PlaylistsSection()
                 Section.GUIDE -> GuideSection()
                 Section.SPORTS -> SportsSection()
