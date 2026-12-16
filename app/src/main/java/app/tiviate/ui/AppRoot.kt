@@ -276,6 +276,10 @@ fun AppRoot() {
                 Screen.OptionCards -> app.tiviate.ui.organise.OptionCardsScreen()
                 Screen.RemoteButtonSettings -> app.tiviate.ui.organise.RemoteButtonsScreen()
                 Screen.Settings -> SettingsScreen(playInSettings)
+                Screen.Plugins -> app.tiviate.ui.plugins.PluginsScreen(
+                    onPlayResolvedStream = { _, _, _ -> nav.back() }
+                )
+
                 Screen.Library -> Kept(screen) { app.tiviate.ui.library.LibraryScreen() }
                 is Screen.Person -> app.tiviate.ui.library.PersonScreen(screen.playlistId, screen.personId)
                 is Screen.LibraryAll -> Kept(screen) { app.tiviate.ui.library.LibraryAllScreen(screen.series, screen.category, screen.all, screen.newest) }
