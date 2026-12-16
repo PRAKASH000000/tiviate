@@ -149,6 +149,7 @@ import app.tiviate.ui.components.PinDialog
 private enum class Section(val tag: String, val english: String, val icon: ImageVector) {
     GENERAL("section_general", "General", Icons.Rounded.Tune),
     PLAYLISTS("section_playlists", "Playlists", Icons.Rounded.PlaylistPlay),
+    PLUGINS("section_plugins", "CloudStream Plugins", Icons.Rounded.Link),
     GUIDE("section_guide", "TV guide", Icons.Rounded.CalendarMonth),
     SPORTS("section_sports", "Sports", Icons.Rounded.SportsSoccer),
     APPEARANCE("section_appearance", "Appearance", Icons.Rounded.Palette),
@@ -534,6 +535,14 @@ private fun KidsGroupsDialog(profile: app.tiviate.data.db.ProfileEntity, onDone:
  * The viewer's own free keys for Movies & Series extras: TMDB, OMDb, OpenSubtitles. Saved as typed, shown as dots,
  * checked with a request that costs nothing; a guide says how to get each one.
  */
+ @Composable
+private fun PluginsSection() {
+    val nav = LocalNavigator.current
+    SectionColumn {
+        Caption("Install CloudStream (.cs3) repositories and load their channels using the cs3://plugins playlist URL.")
+        NavRow("Open CloudStream (.cs3) Plugin Manager", { nav.push(Screen.Plugins) }, tag = "plugins_manager")
+    }
+}
 @Composable
 private fun ApiKeysSection() {
     val graph = LocalGraph.current
@@ -597,7 +606,6 @@ private fun ApiKeysSection() {
         Caption(t("This product uses the TMDB API but is not endorsed or certified by TMDB."))
     }
 }
-
 /** How to get each key, step by step (also in docs/API_KEYS.md). */
 @Composable
 private fun ApiKeysGuide() {
