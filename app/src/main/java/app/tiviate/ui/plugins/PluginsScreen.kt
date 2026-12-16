@@ -13,6 +13,9 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import app.tiviate.plugins.PluginInitializer
 import app.tiviate.plugins.RepoPluginInfo
+import app.tiviate.ui.LocalGraph
+import app.tiviate.ui.LocalNavigator
+import app.tiviate.ui.Screen
 import app.tiviate.ui.components.ActionButton
 import app.tiviate.ui.components.TvTextField
 import app.tiviate.ui.theme.Tokens
@@ -22,6 +25,8 @@ import kotlinx.coroutines.launch
 fun PluginsScreen(
     onPlayResolvedStream: (title: String, streamUrl: String, headers: Map<String, String>) -> Unit
 ) {
+    val graph = LocalGraph.current
+    val nav = LocalNavigator.current
     val scope = rememberCoroutineScope()
     var repoUrl by remember { mutableStateOf("") }
     var availablePlugins by remember { mutableStateOf<List<RepoPluginInfo>>(emptyList()) }
@@ -29,7 +34,33 @@ fun PluginsScreen(
     var isLoading by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-        Text("CloudStream (.cs3) Plugins", style = MaterialTheme.typography.headlineMedium, color = Tokens.Text)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("CloudStream (.cs3) Plugins", style = MaterialTheme.typography.headlineMedium, color = Tokens.Text)
+            if (PluginInitializer.manager.getLoadedApis().isNotEmpty()) {
+                ActionButton(
+                    "Sync & Open TV Guide",
+                    {
+                        scope.launch {
+                            statusText = "Syncing plugin channels to TV Guide..."
+                            val existing = graph.db.playlists().all().firstOrNull { it.url == "cs3://plugins" }
+                            val id = existing?.id ?: graph.playlists.addM3uUrl(
+                                name = "CloudStream Plugins",
+                                url = "cs3://plugins",
+                                epgUrl = null,
+                                userAgent = null
+                            )
+                            graph.settings.update { it.copy(activePlaylistId = id) }
+                            nav.push(Screen.Syncing(id))
+                        }
+                    },
+                    primary = true
+                )
+            }
+        }
         Spacer(Modifier.height(12.dp))
 
         Row(
@@ -87,14 +118,14 @@ fun PluginsScreen(
                             color = Tokens.TextSecondary
                         )
                     }
-                                        ActionButton(
+                    ActionButton(
                         "Install",
                         {
                             scope.launch {
                                 statusText = "Installing ${plugin.name}..."
                                 PluginInitializer.manager.installAndLoadPlugin(plugin)
                                     .onSuccess {
-                                        statusText = "Installed ${plugin.name} (Active: ${PluginInitializer.manager.getLoadedApis().size})"
+                                        statusText = "Installed ${plugin.name}! Tap 'Sync & Open TV Guide' above."
                                     }
                                     .onFailure { err ->
                                         statusText = "Error: ${err.javaClass.simpleName}: ${err.message}"
@@ -102,7 +133,6 @@ fun PluginsScreen(
                             }
                         }
                     )
-
                 }
             }
         }
