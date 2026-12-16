@@ -259,6 +259,7 @@ class PlaylistSyncer(
                     referrer = null,
                     epgRef = null,
                     logoFallback = null,
+                    catchupDays = null,
                     sortIndex = position,
                     syncStamp = writer.stamp,
                 ),
